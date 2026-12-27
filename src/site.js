@@ -69,7 +69,7 @@ $('.pop').innerHTML=S4.map(([h,t,p,n])=>`<a href="#${h}">${im(n)}<span><b>${t}</
 gsap.registerPlugin(ScrollTrigger);ScrollTrigger.config({ignoreMobileResize:true});
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let lenis=null;
-if(!calm){lenis=new Lenis({duration:1.25,easing:t=>1-Math.pow(1-t,4),anchors:false,prevent:n=>!!n.closest?.('#sh,#mm')});lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0)}
+if(!calm){lenis=new Lenis({duration:1.25,easing:t=>1-Math.pow(1-t,4),anchors:false,prevent:n=>!!n.closest?.('#sh,#mm,#ct')});lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0)}
 const top=(y,now)=>lenis?lenis.scrollTo(y,{immediate:now,force:true,duration:1.4,offset:typeof y==='number'?0:-100}):typeof y==='number'?scrollTo(0,y):y.scrollIntoView();
 const split=(el,sel='i')=>{if(!el.dataset.done){el.setAttribute('aria-label',el.textContent);el.innerHTML=el.textContent.trim().split(/\s+/).map(w=>`<span class="sp" aria-hidden="true"><i>${w}</i></span>`).join(' ');el.dataset.done=1}return $$(sel,el)};
 let ctx=null;
@@ -139,6 +139,51 @@ $('#sh .x').onclick=()=>sh.close();
 $('#nx').onclick=()=>{sh.close();toast('Demo: on the live site this continues to your online scheduler.')};
 $('#cf').onsubmit=e=>{e.preventDefault();toast('Demo only: your message was not sent.')};
 if(!calm&&matchMedia('(hover:hover)').matches){$$('.hero').forEach(hv=>hv.onpointermove=e=>gsap.to($('img',hv),{x:(e.clientX/innerWidth-.5)*-26,duration:1.4,ease:'power3.out',overwrite:'auto'}))}
+/* ---------- support chat (scripted, runs in the page, sends nothing) ---------- */
+const ct=$('#ct'),cl=$('#cl'),cm=$('.cm'),cq=$('#cq');
+const TEL='<a href="tel:+13173005800">(317) 300-5800</a>',CALL=['Call us','tel:+13173005800'],BOOK=['Book now','book'],pg=(t,h)=>[t,'#'+h];
+const GOALS=['More energy','Immune support','Skin and beauty','Hangover','Migraine','Stress'];
+const drip=n=>{const d=IVS.find(x=>x[0]===n);return[`Our <b>${n}</b> drip could be a good place to start. ${d[2]} Our team will personalize it with you before you begin.`,[BOOK,pg('See all drips','iv-therapy')]]};
+const KB=[
+ [/chest pain|can.?t breathe|trouble breathing|short(ness)? of breath|emergency|overdos|faint(ed|ing)|suicid|\b911\b/,()=>['If this may be an emergency, please call <a href="tel:911">911</a> right away. This chat cannot help with urgent medical problems.',[]]],
+ [/pregnan|breast ?feed|medicat|medicine|prescri|allerg|side effect|is it safe|\bsafe\b|diabet|kidney|blood pressure|heart (condition|disease|problem)|cancer|asthma|diagnos/,()=>[`I can’t give medical advice. Please talk with our team about your health history before you book, at ${TEL}. It is also a good idea to check with your doctor.`,[CALL]]],
+ [/cancel|resched|change my (appointment|booking)/,()=>[`To change or cancel a visit, please call us at ${TEL}.`,[CALL]]],
+ [/first (visit|time)|new (client|patient|customer)|10 ?%|promo|coupon/,()=>['New clients save 10% on their first visit. Just mention it when you book.',[BOOK]]],
+ [/cherry|financ|payment plan|pay later|installment|qualify|\bapr\b/,()=>['With Cherry you can split the cost of your care into payments. It takes about 60 seconds to see if you qualify.',[pg('See payment plans','payment-plans')]]],
+ [/insur/,()=>[`We accept credit and debit cards and health savings accounts. For insurance questions, please call ${TEL}.`,[CALL]]],
+ [/\bhsa\b|health saving|credit|debit|accept|pay\b|payment/,()=>['We accept credit and debit cards and health savings accounts. You can also split the cost with Cherry.',[pg('See payment plans','payment-plans')]]],
+ [/package|discount|bundle|deal|save money/,()=>['We have two packages. <b>Refresh</b> is 4 treatments at 10% off. <b>Rejuvenate</b> is 6 treatments at 15% off.',[pg('See packages','packages'),BOOK]]],
+ [/price|cost|how much|\brates?\b|fee|expensive|\$/,()=>[`Prices depend on the treatment you choose. Our team can give you a quote at ${TEL}. Packages save you 10% or 15%.`,[CALL,pg('See packages','packages')]]],
+ [/portal|my record|log ?in|sign ?in/,()=>['You can reach the patient portal from the menu at the top of the page.',[]]],
+ [/where|location|address|direction|parking|carmel|located/,()=>['We are at 20 Executive Dr. Suite J, Carmel, IN 46032. Visits are by appointment only.',[['Get directions','https://www.google.com/maps/search/?api=1&query=20+Executive+Dr+Suite+J+Carmel+IN+46032'],BOOK]]],
+ [/hour|open|close|when are you|weekend|saturday|sunday|walk.?in/,()=>['We are open by appointment only. Pick a time that works for you, or call us and we will help.',[BOOK,CALL]]],
+ [/red light|infrared|\bled\b/,()=>['Red light therapy can be added to your salt session. It may help with skin texture and tone, muscle recovery and joint comfort.',[pg('About red light','halotherapy'),BOOK]]],
+ [/how (many|often)/,()=>['Salt therapy works best when practiced regularly, and a weekly session suits most routines. For other treatments, our team will suggest a schedule for you.',[BOOK]]],
+ [/salt|halo|booth|sauna|lung/,()=>['Halotherapy is dry salt therapy. You relax in our booth and breathe in fine salt particles. You can also add red light.',[pg('About halotherapy','halotherapy'),BOOK]]],
+ [/supplement|fullscript|dispensary/,()=>['We offer supplements and wellness products through Fullscript, shipped right to your door.',[pg('See supplements','supplements')]]],
+ [/hangover|drank|hung ?over/,()=>drip('Hangover Cure')],[/migraine|headache/,()=>drip('Migraine and Pain')],[/immun|\bcold\b|\bflu\b|sick/,()=>drip('Immune Booster')],
+ [/skin|beauty|hair|nail|glow/,()=>drip('Beauty Infusion')],[/stress|anxi|relax|burn(ed|t)? ?out/,()=>drip('Anti-Stress')],[/weight|metabol/,()=>drip('Metabolic / Weight Loss')],[/energy|tired|fatigue|exhaust/,()=>drip('Energy')],[/myers/,()=>drip('Myers Cocktail')],
+ [/booster|shot|injection|b.?12/,()=>['Vitality boosters are quick vitamin injections. They are a great option between infusions.',[pg('About boosters','vitality-boosters'),BOOK]]],
+ [/which|recommend|choose|best|right for me|help me pick/,()=>['Happy to help. What would you like support with?',GOALS]],
+ [/book|appoint|schedul|reserve/,()=>['You can book online in a few taps, or call us if you would rather talk.',[BOOK,CALL]]],
+ [/\biv\b|drip|infusion|vitamin|hydrat/,()=>['IV therapy delivers fluids, vitamins and minerals directly into your bloodstream. We have eight drips, each personalized for you.',['Which drip is right for me?',pg('See all drips','iv-therapy')]]],
+ [/human|person|agent|someone|staff|talk to|call|phone|contact|email/,()=>[`You can reach our team at ${TEL} or <a href="mailto:contactus@refreshivlounge.com">contactus@refreshivlounge.com</a>.`,[CALL,pg('Contact page','contact')]]],
+ [/service|treatment|offer|what do you/,()=>['We offer IV therapy, vitality boosters, supplements and halotherapy. Which would you like to know about?',['IV therapy','Vitality boosters','Supplements','Halotherapy']]],
+ [/thank|great|awesome/,()=>['You’re welcome! Is there anything else I can help with?',[BOOK]]],
+ [/^(hi|hello|hey|good (morning|afternoon|evening))\b/,()=>['Hello! What can I help you with today?',START]]];
+const START=['Which drip is right for me?','How much does it cost?','First visit offer','Where are you located?',BOOK];
+const say=(x,me)=>{const d=document.createElement('div');d.className='msg'+(me?' me':'');me?d.textContent=x:d.innerHTML=x;cm.append(d);cm.scrollTop=cm.scrollHeight;return d};
+const chips=a=>{if(!a.length)return;const q=document.createElement('div');q.className='qr';
+ a.forEach(o=>{const [t,h]=[].concat(o),b=document.createElement(h&&h!=='book'?'a':'button');b.textContent=t;
+  if(h==='book'){b.className='go';b.dataset.book=''}else if(h){b.href=h;if(h[0]==='h'){b.target='_blank';b.rel='noopener'}}else b.onclick=()=>ask(t);
+  if(b.tagName==='BUTTON')b.type='button';q.append(b)});cm.append(q);cm.scrollTop=cm.scrollHeight};
+let cw=0;const reply=([t,c])=>{const w=say('<i></i><i></i><i></i>');w.classList.add('ty');w.setAttribute('aria-hidden','true');cw++;setTimeout(()=>{cw--;w.remove();say(t);chips(c)},calm?0:750)};
+const ask=q=>{q=q.trim();if(!q||cw)return;$$('.qr',cm).forEach(e=>e.remove());say(q,1);const s=q.toLowerCase(),k=KB.find(([r])=>r.test(s));
+ reply(k?k[1]():[`I’m not sure about that one. Our team can help at ${TEL}, or try one of these.`,START.slice(0,4)])};
+const chat=v=>{if(v===!ct.hidden)return;ct.hidden=!v;cl.setAttribute('aria-expanded',v);if(v){if(!cm.children.length)reply(['Hi, welcome to Refresh IV Lounge. Ask me about treatments, prices or booking.',START]);matchMedia('(hover:hover)').matches?cq.focus():$('.ch .x').focus()}else cl.focus()};
+cl.onclick=()=>chat(true);$('.ch .x').onclick=()=>chat(false);ct.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();chat(false)}});
+$('.cf').onsubmit=e=>{e.preventDefault();if(!cw){ask(cq.value);cq.value=''}};
+cm.addEventListener('click',e=>{if(innerWidth<=860&&e.target.closest('a[href^="#"],[data-book]'))chat(false)});
 if('scrollRestoration'in history)history.scrollRestoration='manual';
 swap(true);
 document.fonts?.ready.then(()=>ScrollTrigger.refresh());
